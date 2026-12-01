@@ -51,6 +51,9 @@ class AdhanService : Service() {
         setSound(null, null)
       }
     )
+    val name = intent?.getStringExtra("name") ?: ""
+    val pre = intent?.getBooleanExtra("pre", false) == true
+    title = (if (pre) "اقتربت صلاة " else "حان الآن موعد صلاة ") + name
     muted = false
     playing = true
     show()
