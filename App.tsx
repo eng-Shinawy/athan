@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { CITIES, City } from './src/cities';
 import { scheduleWeek } from './src/notifications';
 import { getPrayers } from './src/prayers';
+import Sounds from './src/Sounds';
 
 export default function App() {
   const [city, setCity] = useState<City | null>(null);
@@ -45,7 +46,7 @@ export default function App() {
   }
 
   return (
-    <ScrollView contentContainerStyle={s.screen}>
+    <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
       <Pressable style={s.row} onPress={() => setPicking(!picking)}>
         <Text style={s.title}>{city?.name ?? 'اختار مدينتك'} ▾</Text>
       </Pressable>
@@ -70,6 +71,7 @@ export default function App() {
           </View>
         ))
       )}
+      {!picking && <Sounds />}
     </ScrollView>
   );
 }

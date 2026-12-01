@@ -1,4 +1,5 @@
 import * as Notifications from 'expo-notifications';
+import AdhanAlarm, { Alarm } from '../modules/adhan-alarm';
 import type { City } from './cities';
 import { getPrayers } from './prayers';
 
@@ -32,13 +33,15 @@ export async function scheduleWeek(city: City): Promise<boolean> {
   if (!granted) return false;
 
   await Notifications.cancelAllScheduledNotificationsAsync();
+  const alarms: Alarm[] = [];
   for (let i = 0; i < DAYS; i++) {
     const day = new Date();
     day.setDate(day.getDate() + i);
     for (const p of getPrayers(city, day)) {
       await schedule(`اقتربت صلاة ${p.name}`, new Date(p.time.getTime() - BEFORE_MS));
-      await schedule(`حان الآن موعد صلاة ${p.name}`, p.time);
+      alarms.push({ time: p.time.getTime(), name: p.name });
     }
   }
+  await AdhanAlarm.schedule(JSON.stringify(alarms));
   return true;
 }
