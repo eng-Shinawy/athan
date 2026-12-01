@@ -1,0 +1,40 @@
+name: Build APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Create Expo project
+        run: |
+          npx --yes create-expo-app@latest "$RUNNER_TEMP/app" --template blank-typescript
+          cp -r App.tsx src "$RUNNER_TEMP/app/"
+      - name: Install libraries
+        working-directory: ${{ runner.temp }}/app
+        run: |
+          npx expo install adhan expo-notifications expo-location @react-native-async-storage/async-storage
+          node -e "const fs=require('fs');const c=require('./app.json');c.expo.name='الأذان';c.expo.android={...c.expo.android,package:'com.engshinawy.athan',permissions:['SCHEDULE_EXACT_ALARM','ACCESS_COARSE_LOCATION']};fs.writeFileSync('app.json',JSON.stringify(c,null,2))"
+          npx tsc --noEmit
+      - name: Build
+        working-directory: ${{ runner.temp }}/app
+        run: |
+          npx expo prebuild -p android --no-install
+          cd android && ./gradlew assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/athan.apk"
+      - name: Publish APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v${{ github.run_number }}" athan.apk --title "Athan v${{ github.run_number }}" --notes "APK"
