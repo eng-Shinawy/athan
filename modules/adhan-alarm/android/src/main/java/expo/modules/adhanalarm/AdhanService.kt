@@ -7,6 +7,12 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.media.session.MediaSession
+import android.media.session.PlaybackState
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
@@ -21,6 +27,31 @@ class AdhanService : Service() {
   private var player: MediaPlayer? = null
   private var focus: AudioFocusRequest? = null
   private var title = ""
+  private var session: MediaSession? = null
+
+  // يفصل لما الموبايل يتقلب على وشه (لازم يكون كان معدول الأول)
+  private val flip = object : SensorEventListener {
+    private var wasUp = false
+    private var downSince = 0L
+
+    fun reset() {
+      wasUp = false
+      downSince = 0L
+    }
+
+    override fun onSensorChanged(event: SensorEvent) {
+      val z = event.values[2]
+      if (z > -3f) {
+        wasUp = true
+        downSince = 0L
+      } else if (z < -8f && wasUp) {
+        if (downSince == 0L) downSince = event.timestamp
+        else if (event.timestamp - downSince > 500_000_000L) stopSelf()
+      }
+    }
+
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+  }
 
   companion object {
     @Volatile var playing = false
@@ -58,6 +89,8 @@ class AdhanService : Service() {
     playing = true
     show()
     requestFocus()
+    controlVolume()
+    watchFlip()
 
     player?.release()
     player = null
@@ -124,6 +157,28 @@ class AdhanService : Service() {
     audio.requestAudioFocus(request)
   }
 
+  // يخلي أزرار الصوت تتحكم في صوت المنبه طول ما الأذان شغال
+  private fun controlVolume() {
+    session?.release()
+    session = MediaSession(this, "adhan").apply {
+      setCallback(object : MediaSession.Callback() {})
+      setPlaybackToLocal(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
+      setPlaybackState(
+        PlaybackState.Builder().setState(PlaybackState.STATE_PLAYING, 0L, 1f).build()
+      )
+      isActive = true
+    }
+  }
+
+  private fun watchFlip() {
+    val sensors = getSystemService(SensorManager::class.java)
+    sensors.unregisterListener(flip)
+    flip.reset()
+    sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let {
+      sensors.registerListener(flip, it, SensorManager.SENSOR_DELAY_NORMAL)
+    }
+  }
+
   private fun raw(name: String) = Uri.parse("android.resource://$packageName/raw/$name")
 
   private fun create(uri: Uri): MediaPlayer? {
@@ -152,6 +207,9 @@ class AdhanService : Service() {
     playing = false
     muted = false
     focus?.let { getSystemService(AudioManager::class.java).abandonAudioFocusRequest(it) }
+    getSystemService(SensorManager::class.java).unregisterListener(flip)
+    session?.release()
+    session = null
     super.onDestroy()
   }
 }
