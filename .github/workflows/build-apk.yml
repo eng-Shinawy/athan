@@ -23,12 +23,12 @@ jobs:
       - name: Create Expo project
         run: |
           npx --yes create-expo-app@latest "$RUNNER_TEMP/app" --template blank-typescript
-          cp -r App.tsx src modules "$RUNNER_TEMP/app/"
+          cp -r App.tsx src modules assets-app "$RUNNER_TEMP/app/"
       - name: Install libraries
         working-directory: ${{ runner.temp }}/app
         run: |
-          npx expo install adhan expo-notifications expo-location expo-document-picker expo-file-system @react-native-async-storage/async-storage
-          node -e "const fs=require('fs');const c=require('./app.json');c.expo.name='الأذان';c.expo.userInterfaceStyle='automatic';c.expo.android={...c.expo.android,package:'com.engshinawy.athan',permissions:['SCHEDULE_EXACT_ALARM','ACCESS_COARSE_LOCATION']};fs.writeFileSync('app.json',JSON.stringify(c,null,2))"
+          npx expo install adhan expo-notifications expo-location expo-document-picker expo-file-system expo-splash-screen @react-native-async-storage/async-storage
+          node -e "const fs=require('fs');const c=require('./app.json');c.expo.name='الأذان';c.expo.userInterfaceStyle='automatic';c.expo.android={...c.expo.android,package:'com.engshinawy.athan',permissions:['SCHEDULE_EXACT_ALARM','ACCESS_COARSE_LOCATION']};const e=c.expo;delete e.splash;e.icon='./assets-app/icon.png';e.android.adaptiveIcon={foregroundImage:'./assets-app/foreground.png',backgroundColor:'#146c43'};e.plugins=(e.plugins||[]).filter(p=>(Array.isArray(p)?p[0]:p)!=='expo-splash-screen').concat([['expo-splash-screen',{backgroundColor:'#146c43',image:'./assets-app/foreground.png',imageWidth:200}]]);fs.writeFileSync('app.json',JSON.stringify(c,null,2))"
           npx tsc --noEmit
       - name: Build
         working-directory: ${{ runner.temp }}/app

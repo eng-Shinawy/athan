@@ -24,6 +24,12 @@ export default function App() {
   const [picking, setPicking] = useState(false);
   const [message, setMessage] = useState('');
   const [now, setNow] = useState(new Date());
+  const [audio, setAudio] = useState<'idle' | 'playing' | 'muted'>('idle');
+
+  useEffect(() => {
+    const id = setInterval(() => setAudio(AdhanAlarm.state()), 700);
+    return () => clearInterval(id);
+  }, []);
 
   const isDark = mode === 'dark' || (mode === 'system' && system === 'dark');
   const c = isDark ? dark : light;
@@ -171,6 +177,16 @@ export default function App() {
           </>
         )}
       </ScrollView>
+      {audio !== 'idle' && (
+        <View style={[s.player, { backgroundColor: c.card, borderColor: c.accent }]}>
+          <Pressable style={[s.chip, { flex: 1, backgroundColor: c.soft }]} onPress={() => AdhanAlarm.toggleMute()}>
+            <Text style={[s.center, { color: c.text }]}>{audio === 'muted' ? '🔊 تشغيل الصوت' : '🔇 كتم'}</Text>
+          </Pressable>
+          <Pressable style={[s.chip, { flex: 1, backgroundColor: c.accent }]} onPress={() => AdhanAlarm.stop()}>
+            <Text style={[s.center, { color: c.onAccent }]}>■ إيقاف</Text>
+          </Pressable>
+        </View>
+      )}
     </View>
   );
 }
@@ -188,4 +204,5 @@ const s = StyleSheet.create({
   setting: { flexDirection: row, alignItems: 'center', gap: 10 },
   modes: { flexDirection: row, gap: 8 },
   chip: { borderRadius: 10, padding: 11 },
+  player: { flexDirection: row, gap: 10, margin: 12, marginBottom: 28, padding: 10, borderRadius: 16, borderWidth: 1 },
 });

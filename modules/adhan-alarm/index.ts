@@ -7,6 +7,8 @@ export default requireNativeModule<{
   setSound(uri: string): Promise<void>;
   play(name: string): Promise<void>;
   stop(): Promise<void>;
+  state(): 'idle' | 'playing' | 'muted';
+  toggleMute(): Promise<void>;
   setFajrSpecial(on: boolean): Promise<void>;
   announce(name: string): Promise<void>;
 }>('AdhanAlarm');

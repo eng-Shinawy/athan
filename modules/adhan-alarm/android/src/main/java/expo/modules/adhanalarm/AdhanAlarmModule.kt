@@ -30,6 +30,12 @@ class AdhanAlarmModule : Module() {
         Intent(context, AdhanService::class.java).putExtra("name", name).putExtra("pre", true)
       )
     }
+    Function("state") {
+      if (!AdhanService.playing) "idle" else if (AdhanService.muted) "muted" else "playing"
+    }
+    AsyncFunction("toggleMute") {
+      context.startService(Intent(context, AdhanService::class.java).setAction("mute"))
+    }
     AsyncFunction("stop") {
       context.stopService(Intent(context, AdhanService::class.java))
     }
