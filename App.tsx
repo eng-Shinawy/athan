@@ -76,7 +76,7 @@ export default function App() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={c.bg} />
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
       <ScrollView contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">
         <Pressable style={card} onPress={() => setPicking(!picking)}>
           <Text style={[s.title, { color: c.text }]}>📍 {city?.name ?? 'اختار مدينتك'} ▾</Text>
