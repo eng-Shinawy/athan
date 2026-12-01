@@ -14,14 +14,9 @@ import android.net.Uri
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
-import android.speech.tts.TextToSpeech
-import android.speech.tts.UtteranceProgressListener
-import java.util.Locale
 
 class AdhanService : Service() {
   private var player: MediaPlayer? = null
-
-  private var tts: TextToSpeech? = null
 
   override fun onBind(intent: Intent?): IBinder? = null
 
@@ -56,8 +51,6 @@ class AdhanService : Service() {
 
     player?.release()
     player = null
-    tts?.shutdown()
-    tts = null
     if (pre) {
       // إشعار يفضل ظاهر بعد ما الصوت يخلص
       getSystemService(NotificationManager::class.java).notify(
@@ -67,43 +60,21 @@ class AdhanService : Service() {
           .setContentTitle(title)
           .build()
       )
-      speak(title)
+      val key = mapOf("الفجر" to "fajr", "الظهر" to "dhuhr", "العصر" to "asr", "المغرب" to "maghrib", "العشاء" to "isha")[name]
+      player = key?.let { create(raw("pre_$it")) }
+        ?: create(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION))
+      player?.start() ?: stopSelf()
       return START_NOT_STICKY
     }
     val fallback = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
     val chosen = Alarms.prefs(this).getString("sound", "").orEmpty()
-    player = (if (chosen.isEmpty()) null else create(Uri.parse(chosen))) ?: create(fallback)
+    val special = name == "الفجر" && Alarms.prefs(this).getBoolean("fajrSpecial", true)
+    player = (if (special) create(raw("adhan_fajr")) else null) ?: (if (chosen.isEmpty()) null else create(Uri.parse(chosen))) ?: create(fallback)
     player?.start() ?: stopSelf()
     return START_NOT_STICKY
   }
 
-  private fun speak(text: String) {
-    tts = TextToSpeech(this) { status ->
-      val engine = tts
-      if (status != TextToSpeech.SUCCESS || engine == null ||
-        engine.setLanguage(Locale("ar")) < TextToSpeech.LANG_AVAILABLE
-      ) {
-        beep()
-        return@TextToSpeech
-      }
-      engine.setAudioAttributes(
-        AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build()
-      )
-      engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-        override fun onStart(id: String?) {}
-        override fun onDone(id: String?) { stopSelf() }
-        @Deprecated("Deprecated in Java")
-        override fun onError(id: String?) { stopSelf() }
-      })
-      engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "pre")
-    }
-  }
-
-  // لو مفيش صوت عربي على الموبايل
-  private fun beep() {
-    player = create(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION))
-    player?.start() ?: stopSelf()
-  }
+  private fun raw(name: String) = Uri.parse("android.resource://$packageName/raw/$name")
 
   private fun create(uri: Uri): MediaPlayer? {
     val p = MediaPlayer()
@@ -128,8 +99,6 @@ class AdhanService : Service() {
   override fun onDestroy() {
     player?.release()
     player = null
-    tts?.shutdown()
-    tts = null
     super.onDestroy()
   }
 }

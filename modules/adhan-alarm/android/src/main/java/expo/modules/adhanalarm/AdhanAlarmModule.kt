@@ -22,6 +22,9 @@ class AdhanAlarmModule : Module() {
         Intent(context, AdhanService::class.java).putExtra("name", name)
       )
     }
+    AsyncFunction("setFajrSpecial") { on: Boolean ->
+      Alarms.prefs(context).edit().putBoolean("fajrSpecial", on).apply()
+    }
     AsyncFunction("announce") { name: String ->
       context.startForegroundService(
         Intent(context, AdhanService::class.java).putExtra("name", name).putExtra("pre", true)

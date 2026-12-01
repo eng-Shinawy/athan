@@ -18,6 +18,7 @@ export default function App() {
   const system = useColorScheme();
   const [mode, setMode] = useState<Mode>('system');
   const [preAlert, setPreAlert] = useState(true);
+  const [fajrSpecial, setFajrSpecial] = useState(true);
   const [city, setCity] = useState<City | null>(null);
   const [ready, setReady] = useState(false);
   const [picking, setPicking] = useState(false);
@@ -28,8 +29,9 @@ export default function App() {
   const c = isDark ? dark : light;
 
   useEffect(() => {
-    AsyncStorage.multiGet(['city', 'mode', 'preAlert'])
-      .then(([saved, m, pre]) => {
+    AsyncStorage.multiGet(['city', 'mode', 'preAlert', 'fajrSpecial'])
+      .then(([saved, m, pre, fajr]) => {
+        if (fajr[1]) setFajrSpecial(fajr[1] === '1');
         if (saved[1]) setCity(JSON.parse(saved[1]));
         else setPicking(true);
         if (m[1]) setMode(m[1] as Mode);
@@ -129,6 +131,24 @@ export default function App() {
               </View>
               <Pressable style={[s.chip, { backgroundColor: c.soft }]} onPress={() => AdhanAlarm.announce(next?.name ?? 'الظهر')}>
                 <Text style={[s.center, { color: c.text }]}>▶ جرّب صوت التنبيه</Text>
+              </Pressable>
+              <View style={s.setting}>
+                <Text style={[text, { flex: 1 }]}>أذان خاص للفجر (الصلاة خير من النوم)</Text>
+                <Switch
+                  value={fajrSpecial}
+                  trackColor={{ true: c.accent, false: c.line }}
+                  onValueChange={(v) => {
+                    setFajrSpecial(v);
+                    AdhanAlarm.setFajrSpecial(v);
+                    AsyncStorage.setItem('fajrSpecial', v ? '1' : '0');
+                  }}
+                />
+              </View>
+              <Pressable style={[s.chip, { backgroundColor: c.soft }]} onPress={() => AdhanAlarm.play('الفجر')}>
+                <Text style={[s.center, { color: c.text }]}>▶ جرّب أذان الفجر</Text>
+              </Pressable>
+              <Pressable style={[s.chip, { backgroundColor: c.soft }]} onPress={() => AdhanAlarm.stop()}>
+                <Text style={[s.center, { color: c.text }]}>■ إيقاف</Text>
               </Pressable>
               <Text style={text}>المظهر</Text>
               <View style={s.modes}>
