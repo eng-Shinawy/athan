@@ -3,6 +3,9 @@ plugins {
   id 'expo-module-gradle-plugin'
 }
 
+version = '1.0.0'
+group = 'expo.modules.adhanalarm'
+
 android {
   namespace "expo.modules.adhanalarm"
   defaultConfig {
