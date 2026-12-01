@@ -22,6 +22,11 @@ class AdhanAlarmModule : Module() {
         Intent(context, AdhanService::class.java).putExtra("name", name)
       )
     }
+    AsyncFunction("announce") { name: String ->
+      context.startForegroundService(
+        Intent(context, AdhanService::class.java).putExtra("name", name).putExtra("pre", true)
+      )
+    }
     AsyncFunction("stop") {
       context.stopService(Intent(context, AdhanService::class.java))
     }

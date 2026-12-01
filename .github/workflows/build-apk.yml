@@ -18,6 +18,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Download freely licensed adhan sounds
+        run: python3 scripts/fetch_sounds.py
       - name: Create Expo project
         run: |
           npx --yes create-expo-app@latest "$RUNNER_TEMP/app" --template blank-typescript
@@ -26,7 +28,7 @@ jobs:
         working-directory: ${{ runner.temp }}/app
         run: |
           npx expo install adhan expo-notifications expo-location expo-document-picker expo-file-system @react-native-async-storage/async-storage
-          node -e "const fs=require('fs');const c=require('./app.json');c.expo.name='الأذان';c.expo.android={...c.expo.android,package:'com.engshinawy.athan',permissions:['SCHEDULE_EXACT_ALARM','ACCESS_COARSE_LOCATION']};fs.writeFileSync('app.json',JSON.stringify(c,null,2))"
+          node -e "const fs=require('fs');const c=require('./app.json');c.expo.name='الأذان';c.expo.userInterfaceStyle='automatic';c.expo.android={...c.expo.android,package:'com.engshinawy.athan',permissions:['SCHEDULE_EXACT_ALARM','ACCESS_COARSE_LOCATION']};fs.writeFileSync('app.json',JSON.stringify(c,null,2))"
           npx tsc --noEmit
       - name: Build
         working-directory: ${{ runner.temp }}/app

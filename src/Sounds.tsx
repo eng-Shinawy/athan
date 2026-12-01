@@ -4,12 +4,20 @@ import { File, Paths } from 'expo-file-system';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import AdhanAlarm from '../modules/adhan-alarm';
+import { right, row, Theme } from './theme';
+
+const RES = 'android.resource://com.engshinawy.athan/raw/';
+const BUILT_IN = [
+  { name: 'أذان كامل (مرفق)', uri: RES + 'adhan_full' },
+  { name: 'أذان قصير (مرفق)', uri: RES + 'adhan_short' },
+  { name: 'صوت المنبه الافتراضي', uri: '' },
+];
 
 type Sound = { name: string; uri: string };
 
-export default function Sounds() {
+export default function Sounds({ c }: { c: Theme }) {
   const [sounds, setSounds] = useState<Sound[]>([]);
-  const [selected, setSelected] = useState('');
+  const [selected, setSelected] = useState(BUILT_IN[0].uri);
   const [name, setName] = useState('');
   const [url, setUrl] = useState('');
   const [message, setMessage] = useState('');
@@ -17,7 +25,9 @@ export default function Sounds() {
   useEffect(() => {
     AsyncStorage.multiGet(['sounds', 'sound']).then(([list, current]) => {
       if (list[1]) setSounds(JSON.parse(list[1]));
-      if (current[1]) setSelected(current[1]);
+      const uri = current[1] ?? BUILT_IN[0].uri;
+      setSelected(uri);
+      AdhanAlarm.setSound(uri);
     });
   }, []);
 
@@ -35,6 +45,14 @@ export default function Sounds() {
     setName('');
     setUrl('');
     setMessage('تم حفظ الصوت. اضغط "تجربة" للتأكد منه');
+  }
+
+  async function remove(uri: string) {
+    const next = sounds.filter((x) => x.uri !== uri);
+    setSounds(next);
+    await AsyncStorage.setItem('sounds', JSON.stringify(next));
+    if (selected === uri) await select(BUILT_IN[0].uri);
+    try { new File(uri).delete(); } catch {}
   }
 
   const target = () => new File(Paths.document, `adhan-${Date.now()}.audio`);
@@ -63,31 +81,46 @@ export default function Sounds() {
     }
   }
 
+  const input = [s.input, { borderColor: c.line, color: c.text }];
+  const button = (label: string, onPress: () => void, grow = false) => (
+    <Pressable style={[s.button, { backgroundColor: c.accent }, grow && { flex: 1 }]} onPress={onPress}>
+      <Text style={[s.label, { color: c.onAccent }]}>{label}</Text>
+    </Pressable>
+  );
+
   return (
-    <View style={s.box}>
-      <Text style={s.head}>صوت الأذان</Text>
-      {[{ name: 'صوت المنبه الافتراضي', uri: '' }, ...sounds].map((x) => (
-        <Pressable key={x.uri || 'default'} style={s.item} onPress={() => select(x.uri)}>
-          <Text style={s.text}>{selected === x.uri ? '✅ ' : '⬜ '}{x.name}</Text>
-        </Pressable>
+    <View style={[s.box, { backgroundColor: c.card }]}>
+      <Text style={[s.head, { color: c.text }]}>صوت الأذان</Text>
+      {[...BUILT_IN, ...sounds].map((x) => (
+        <View key={x.uri || 'default'} style={[s.item, selected === x.uri && { backgroundColor: c.soft }]}>
+          <Pressable style={{ flex: 1 }} onPress={() => select(x.uri)}>
+            <Text style={[s.text, { color: c.text }]}>{selected === x.uri ? '● ' : '○ '}{x.name}</Text>
+          </Pressable>
+          {sounds.includes(x) && (
+            <Pressable onPress={() => remove(x.uri)}><Text style={{ color: c.muted }}>حذف</Text></Pressable>
+          )}
+        </View>
       ))}
-      <TextInput style={s.input} placeholder="اسم الشيخ (اختياري)" value={name} onChangeText={setName} />
-      <Pressable style={s.button} onPress={fromDevice}><Text style={s.label}>اختار صوت من الجهاز</Text></Pressable>
-      <TextInput style={s.input} placeholder="https://رابط ملف الأذان" value={url} onChangeText={setUrl} autoCapitalize="none" />
-      <Pressable style={s.button} onPress={fromLink}><Text style={s.label}>حمّل من الرابط</Text></Pressable>
-      <Pressable style={s.button} onPress={() => AdhanAlarm.play('(تجربة)')}><Text style={s.label}>▶ تجربة</Text></Pressable>
-      <Pressable style={s.button} onPress={() => AdhanAlarm.stop()}><Text style={s.label}>■ إيقاف</Text></Pressable>
-      {!!message && <Text style={s.text}>{message}</Text>}
+      <View style={s.pair}>
+        {button('▶ تجربة', () => AdhanAlarm.play('(تجربة)'), true)}
+        {button('■ إيقاف', () => AdhanAlarm.stop(), true)}
+      </View>
+      <TextInput style={input} placeholderTextColor={c.muted} placeholder="اسم الشيخ (اختياري)" value={name} onChangeText={setName} />
+      {button('اختار صوت من الجهاز', fromDevice)}
+      <TextInput style={input} placeholderTextColor={c.muted} placeholder="رابط ملف الأذان https" value={url} onChangeText={setUrl} autoCapitalize="none" />
+      {button('حمّل من الرابط', fromLink)}
+      {!!message && <Text style={[s.text, { color: c.muted }]}>{message}</Text>}
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  box: { marginTop: 28, gap: 8 },
-  head: { fontSize: 20, textAlign: 'right' },
-  item: { padding: 10 },
-  text: { fontSize: 16, textAlign: 'right' },
-  input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 10, textAlign: 'right' },
-  button: { backgroundColor: '#146c43', borderRadius: 8, padding: 12 },
-  label: { color: '#fff', textAlign: 'center', fontSize: 16 },
+  box: { borderRadius: 18, padding: 14, gap: 8 },
+  head: { fontSize: 20, fontWeight: 'bold', textAlign: right },
+  item: { flexDirection: row, alignItems: 'center', gap: 10, padding: 11, borderRadius: 10 },
+  text: { fontSize: 16, textAlign: right },
+  input: { borderWidth: 1, borderRadius: 10, padding: 10, textAlign: right },
+  pair: { flexDirection: row, gap: 8 },
+  button: { borderRadius: 10, padding: 12 },
+  label: { textAlign: 'center', fontSize: 16 },
 });
